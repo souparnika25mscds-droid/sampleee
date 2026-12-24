@@ -116,6 +116,8 @@
     beamVel: 0,
     leftWingAngle: 0,
     rightWingAngle: 0,
+    leftPlaster: 1, // 1 = wet/responsive, 0 = dried/stiff
+    rightPlaster: 1,
     crystalPos: 0, // -1 to 1 normalized along beam
     crystalVel: 0,
     crystalAngle: 0,
@@ -199,6 +201,8 @@
     state.beamVel *= 0.25;
     state.beamAngle *= 0.5;
     state.crystalPos *= 0.6;
+    state.leftPlaster = Math.min(1, state.leftPlaster + 0.4);
+    state.rightPlaster = Math.min(1, state.rightPlaster + 0.4);
     playTone(660, 0.25, 'triangle', 0.1);
     playTone(880, 0.3, 'sine', 0.08);
     const cx = canvas.width / 2;
@@ -215,6 +219,8 @@
     state.beamVel = 0;
     state.leftWingAngle = 0;
     state.rightWingAngle = 0;
+    state.leftPlaster = 1;
+    state.rightPlaster = 1;
     state.crystalPos = 0;
     state.crystalVel = 0;
     state.crystalAngle = 0;
@@ -289,12 +295,19 @@
       state.beamVel += (targetAngle - state.beamAngle) * 6.5 * dt;
     }
 
+    // Drying Lime Plaster (gradually stiffens wing sections over time)
+    const dryRate = 0.045 + Math.min(state.altitude / 2500, 0.04);
+    state.leftPlaster = Math.max(0.12, state.leftPlaster - dryRate * dt);
+    state.rightPlaster = Math.max(0.12, state.rightPlaster - dryRate * 1.1 * dt);
+
     // Connected Wing Adjustment Points (Left: Q/E, Right: Z/C)
-    const wingSpeed = 1.6;
-    if (keys['KeyQ']) state.leftWingAngle -= wingSpeed * dt;
-    if (keys['KeyE']) state.leftWingAngle += wingSpeed * dt;
-    if (keys['KeyZ']) state.rightWingAngle -= wingSpeed * dt;
-    if (keys['KeyC']) state.rightWingAngle += wingSpeed * dt;
+    const baseWingSpeed = 1.6;
+    const leftSpeed = baseWingSpeed * state.leftPlaster;
+    const rightSpeed = baseWingSpeed * state.rightPlaster;
+    if (keys['KeyQ']) state.leftWingAngle -= leftSpeed * dt;
+    if (keys['KeyE']) state.leftWingAngle += leftSpeed * dt;
+    if (keys['KeyZ']) state.rightWingAngle -= rightSpeed * dt;
+    if (keys['KeyC']) state.rightWingAngle += rightSpeed * dt;
 
     state.leftWingAngle = Math.max(-0.6, Math.min(0.6, state.leftWingAngle));
     state.rightWingAngle = Math.max(-0.6, Math.min(0.6, state.rightWingAngle));
@@ -692,33 +705,33 @@
     ctx.fill();
     ctx.stroke();
 
-    // Left Connected Wing Section
+    // Left Connected Wing Section (tints chalky as lime plaster dries)
     ctx.save();
     ctx.translate(-centerHalf, 0);
     ctx.rotate(state.leftWingAngle);
-    ctx.fillStyle = '#a88220';
+    ctx.fillStyle = state.leftPlaster > 0.35 ? '#a88220' : '#8c857b';
     ctx.beginPath();
     ctx.roundRect(-56, -6, 56, 12, 4);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#6ef3ff';
+    ctx.fillStyle = state.leftPlaster > 0.35 ? '#6ef3ff' : '#e05263';
     ctx.fill();
     ctx.restore();
 
-    // Right Connected Wing Section
+    // Right Connected Wing Section (tints chalky as lime plaster dries)
     ctx.save();
     ctx.translate(centerHalf, 0);
     ctx.rotate(state.rightWingAngle);
-    ctx.fillStyle = '#a88220';
+    ctx.fillStyle = state.rightPlaster > 0.35 ? '#a88220' : '#8c857b';
     ctx.beginPath();
     ctx.roundRect(0, -6, 56, 12, 4);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(0, 0, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#6ef3ff';
+    ctx.fillStyle = state.rightPlaster > 0.35 ? '#6ef3ff' : '#e05263';
     ctx.fill();
     ctx.restore();
 

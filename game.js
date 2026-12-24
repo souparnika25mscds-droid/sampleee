@@ -302,16 +302,16 @@
       ? Math.max(85, BASE_BEAM_HALF_LEN - (state.altitude - 350) * 0.025)
       : BASE_BEAM_HALF_LEN;
 
-    // Drying Lime Plaster (paused during calm Tutorial stage)
-    const dryRate = isTutorial ? 0 : 0.045 + Math.min(state.altitude / 1200, 0.09);
+    // Drying Lime Plaster (fast drying; locks wing sections when set)
+    const dryRate = isTutorial ? 0 : 0.08 + Math.min(state.altitude / 900, 0.14);
     state.leftPlaster = Math.max(0.12, state.leftPlaster - dryRate * dt);
-    state.rightPlaster = Math.max(0.12, state.rightPlaster - dryRate * 1.1 * dt);
+    state.rightPlaster = Math.max(0.12, state.rightPlaster - dryRate * 1.15 * dt);
     state.currentDryRate = dryRate;
 
-    // Connected Wing Adjustment Points (Left: Q/E, Right: Z/C)
+    // Connected Wing Adjustment Points (Left: Q/E, Right: Z/C; locked if plaster is set)
     const baseWingSpeed = 1.6;
-    const leftSpeed = baseWingSpeed * state.leftPlaster;
-    const rightSpeed = baseWingSpeed * state.rightPlaster;
+    const leftSpeed = state.leftPlaster <= 0.125 ? 0 : baseWingSpeed * state.leftPlaster;
+    const rightSpeed = state.rightPlaster <= 0.125 ? 0 : baseWingSpeed * state.rightPlaster;
     if (keys['KeyQ']) state.leftWingAngle -= leftSpeed * dt;
     if (keys['KeyE']) state.leftWingAngle += leftSpeed * dt;
     if (keys['KeyZ']) state.rightWingAngle -= rightSpeed * dt;

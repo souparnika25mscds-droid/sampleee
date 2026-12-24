@@ -288,3 +288,37 @@ kbd {
   font-weight: bold;
   color: #fff;
 }
+
+@media (max-width: 680px) {
+  #hud {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .hud-panel {
+    padding: 6px 10px;
+  }
+
+  .hud-panel.left,
+  .hud-panel.right {
+    min-width: 100px;
+  }
+
+  .hud-panel.center {
+    min-width: 130px;
+  }
+
+  .tilt-meter-wrap {
+    width: 110px;
+  }
+
+  .integrity-bar-wrap {
+    width: 90px;
+  }
+
+  .hud-value {
+    font-size: 14px;
+  }
+}

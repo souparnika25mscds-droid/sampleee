@@ -114,6 +114,8 @@
     climbSpeed: 0,
     beamAngle: 0,
     beamVel: 0,
+    leftWingAngle: 0,
+    rightWingAngle: 0,
     crystalPos: 0, // -1 to 1 normalized along beam
     crystalVel: 0,
     crystalAngle: 0,
@@ -211,6 +213,8 @@
     state.climbSpeed = 12;
     state.beamAngle = 0;
     state.beamVel = 0;
+    state.leftWingAngle = 0;
+    state.rightWingAngle = 0;
     state.crystalPos = 0;
     state.crystalVel = 0;
     state.crystalAngle = 0;
@@ -284,6 +288,19 @@
       const targetAngle = Math.max(-0.75, Math.min(0.75, normX * 0.65));
       state.beamVel += (targetAngle - state.beamAngle) * 6.5 * dt;
     }
+
+    // Connected Wing Adjustment Points (Left: Q/E, Right: Z/C)
+    const wingSpeed = 1.6;
+    if (keys['KeyQ']) state.leftWingAngle -= wingSpeed * dt;
+    if (keys['KeyE']) state.leftWingAngle += wingSpeed * dt;
+    if (keys['KeyZ']) state.rightWingAngle -= wingSpeed * dt;
+    if (keys['KeyC']) state.rightWingAngle += wingSpeed * dt;
+
+    state.leftWingAngle = Math.max(-0.6, Math.min(0.6, state.leftWingAngle));
+    state.rightWingAngle = Math.max(-0.6, Math.min(0.6, state.rightWingAngle));
+
+    // Connected wings transmit balance torque to the center cradle
+    state.beamVel += (state.leftWingAngle - state.rightWingAngle) * 0.65 * dt;
 
     // Spawn varying relic loads on the beam
     state.loadTimer -= dt;
@@ -660,8 +677,9 @@
     ctx.translate(cx, cy);
     ctx.rotate(state.beamAngle);
 
-    // Gilded Scaffold Beam
-    const beamGrad = ctx.createLinearGradient(-BEAM_HALF_LEN, 0, BEAM_HALF_LEN, 0);
+    // Gilded Center Cradle Beam (-68 to +68)
+    const centerHalf = 68;
+    const beamGrad = ctx.createLinearGradient(-centerHalf, 0, centerHalf, 0);
     beamGrad.addColorStop(0, '#8a6818');
     beamGrad.addColorStop(0.5, '#f3d98b');
     beamGrad.addColorStop(1, '#8a6818');
@@ -670,9 +688,39 @@
     ctx.lineWidth = 1.5;
 
     ctx.beginPath();
-    ctx.roundRect(-BEAM_HALF_LEN, -8, BEAM_HALF_LEN * 2, 16, 6);
+    ctx.roundRect(-centerHalf, -8, centerHalf * 2, 16, 5);
     ctx.fill();
     ctx.stroke();
+
+    // Left Connected Wing Section
+    ctx.save();
+    ctx.translate(-centerHalf, 0);
+    ctx.rotate(state.leftWingAngle);
+    ctx.fillStyle = '#a88220';
+    ctx.beginPath();
+    ctx.roundRect(-56, -6, 56, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#6ef3ff';
+    ctx.fill();
+    ctx.restore();
+
+    // Right Connected Wing Section
+    ctx.save();
+    ctx.translate(centerHalf, 0);
+    ctx.rotate(state.rightWingAngle);
+    ctx.fillStyle = '#a88220';
+    ctx.beginPath();
+    ctx.roundRect(0, -6, 56, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#6ef3ff';
+    ctx.fill();
+    ctx.restore();
 
     // Center fulcrum astrolabe ring
     ctx.beginPath();

@@ -19,6 +19,7 @@
   const bestScoreEl = document.getElementById('best-score');
   const startBtn = document.getElementById('start-btn');
   const restartBtn = document.getElementById('restart-btn');
+  const menuBtn = document.getElementById('menu-btn');
 
   // Resize handling
   function resize() {
@@ -267,6 +268,10 @@
 
   startBtn.addEventListener('click', startGame);
   restartBtn.addEventListener('click', startGame);
+  menuBtn.addEventListener('click', () => {
+    gameoverOverlay.classList.remove('active');
+    startOverlay.classList.add('active');
+  });
 
   // Physics & Update
   let lastTime = performance.now();

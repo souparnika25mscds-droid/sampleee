@@ -431,6 +431,60 @@
       return;
     }
 
+    // Spawn falling scaffold obstacles (marble fragments / astrolabe gears)
+    if (Math.random() < (0.35 + Math.min(state.altitude / 1500, 0.5)) * dt) {
+      state.debris.push({
+        x: canvas.width * (0.2 + Math.random() * 0.6),
+        y: -25,
+        vy: 90 + state.climbSpeed * 1.8 + Math.random() * 50,
+        vx: (Math.random() - 0.5) * 30,
+        radius: 10 + Math.random() * 8,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 3,
+      });
+    }
+
+    // Update obstacles & check collisions with crystal and beam
+    const railSpan = Math.min(canvas.width * 0.28, 260);
+    const beamCx = canvas.width / 2 + state.pathX * railSpan;
+    const beamCy = canvas.height * 0.64;
+    const crysWorldX = beamCx + Math.cos(state.beamAngle) * (state.crystalPos * (BEAM_HALF_LEN - 22));
+    const crysWorldY = beamCy + Math.sin(state.beamAngle) * (state.crystalPos * (BEAM_HALF_LEN - 22)) - 28;
+
+    for (let i = state.debris.length - 1; i >= 0; i--) {
+      const d = state.debris[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.rot += d.rotSpeed * dt;
+
+      // Crystal collision
+      const dxC = d.x - crysWorldX;
+      const dyC = d.y - crysWorldY;
+      if (Math.hypot(dxC, dyC) < d.radius + 16) {
+        state.crystalVel += (dxC >= 0 ? -1 : 1) * 1.2;
+        state.integrity -= 22;
+        spawnParticles(d.x, d.y, '#e05263', 14, 3);
+        playTone(220, 0.15, 'sawtooth', 0.08);
+        state.debris.splice(i, 1);
+        continue;
+      }
+
+      // Beam collision
+      const relX = d.x - beamCx;
+      const relY = d.y - beamCy;
+      if (Math.abs(relX) < BEAM_HALF_LEN && Math.abs(relY) < d.radius + 10) {
+        state.beamVel += (relX / BEAM_HALF_LEN) * 0.9;
+        spawnParticles(d.x, d.y, '#f3d98b', 10, 2.5);
+        playTone(300, 0.1, 'triangle', 0.06);
+        state.debris.splice(i, 1);
+        continue;
+      }
+
+      if (d.y > canvas.height + 40) {
+        state.debris.splice(i, 1);
+      }
+    }
+
     // Update particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
@@ -825,6 +879,26 @@
   }
 
   function drawParticles() {
+    // Draw drifting scaffold obstacles
+    for (const d of state.debris) {
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      ctx.fillStyle = '#5c6482';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-d.radius, -d.radius * 0.5);
+      ctx.lineTo(0, -d.radius);
+      ctx.lineTo(d.radius, -d.radius * 0.3);
+      ctx.lineTo(d.radius * 0.7, d.radius * 0.8);
+      ctx.lineTo(-d.radius * 0.6, d.radius * 0.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     for (const p of state.particles) {
       ctx.globalAlpha = Math.max(0, p.life);
       ctx.fillStyle = p.color;

@@ -124,6 +124,8 @@
     gustDuration: 0,
     pathX: 0, // -1 to 1 normalized horizontal position on switchback
     pathDir: 1,
+    loads: [],
+    loadTimer: 6,
     particles: [],
     stars: [],
     dustMotes: [],
@@ -219,6 +221,8 @@
     state.gustDuration = 0;
     state.pathX = 0;
     state.pathDir = 1;
+    state.loads = [];
+    state.loadTimer = 5;
     state.particles = [];
     state.debris = [];
     state.time = 0;
@@ -280,6 +284,41 @@
       const targetAngle = Math.max(-0.75, Math.min(0.75, normX * 0.65));
       state.beamVel += (targetAngle - state.beamAngle) * 6.5 * dt;
     }
+
+    // Spawn varying relic loads on the beam
+    state.loadTimer -= dt;
+    if (state.loadTimer <= 0) {
+      state.loadTimer = 7.5;
+      const side = Math.random() > 0.5 ? 1 : -1;
+      const pos = side * (0.35 + Math.random() * 0.45);
+      const tiers = [
+        { name: 'Light', weight: 0.45, color: '#a8e6cf', radius: 7 },
+        { name: 'Medium', weight: 0.85, color: '#f3d98b', radius: 10 },
+        { name: 'Heavy', weight: 1.35, color: '#e05263', radius: 13 },
+      ];
+      const tier = tiers[Math.floor(Math.random() * tiers.length)];
+      state.loads.push({
+        pos,
+        weight: tier.weight,
+        color: tier.color,
+        radius: tier.radius,
+        life: 9.0,
+      });
+      if (state.loads.length > 3) state.loads.shift();
+    }
+
+    // Apply torque from beam loads (heavier loads further from center pull harder)
+    let loadTorque = 0;
+    for (let i = state.loads.length - 1; i >= 0; i--) {
+      const l = state.loads[i];
+      l.life -= dt;
+      if (l.life <= 0) {
+        state.loads.splice(i, 1);
+      } else {
+        loadTorque += l.pos * l.weight * 0.95;
+      }
+    }
+    state.beamVel += loadTorque * dt;
 
     // Damping on beam
     state.beamVel *= Math.pow(0.25, dt);
@@ -643,6 +682,20 @@
     ctx.strokeStyle = '#d4af37';
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    // Beam Relic Loads (Light / Medium / Heavy)
+    for (const l of state.loads) {
+      const lx = l.pos * (BEAM_HALF_LEN - 16);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, 12 + l.radius * 0.6, l.radius, 0, Math.PI * 2);
+      ctx.fillStyle = l.color;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Crystal Payload
     const crystalX = state.crystalPos * (BEAM_HALF_LEN - 22);

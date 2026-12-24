@@ -101,6 +101,7 @@
     { minAlt: 350, name: 'II · Astrolabe Gallery' },
     { minAlt: 700, name: 'III · Frescoed Oculus' },
     { minAlt: 1200, name: 'IV · Astral Zenith' },
+    { minAlt: 1600, name: 'V · Grand Oculus Finale' },
   ];
 
   const CRITICAL_ANGLE = (38 * Math.PI) / 180; // 38 degrees
@@ -213,6 +214,7 @@
   }
 
   function resetGame() {
+    document.getElementById('gameover-title').textContent = 'CRYSTAL SHATTERED';
     state.running = true;
     state.score = 0;
     state.altitude = 0;
@@ -424,6 +426,13 @@
       state.integrity -= 18 * dt;
     } else {
       state.integrity = Math.min(100, state.integrity + 5 * dt);
+    }
+
+    // Check victory condition (Final Mission Complete at 2200m)
+    if (state.altitude >= 2200) {
+      document.getElementById('gameover-title').textContent = 'OCULUS REACHED!';
+      endGame('You balanced the fragile crystal through the Grand Oculus Finale!');
+      return;
     }
 
     // Check failure conditions

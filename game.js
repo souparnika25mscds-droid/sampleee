@@ -295,10 +295,11 @@
       state.beamVel += (targetAngle - state.beamAngle) * 6.5 * dt;
     }
 
-    // Drying Lime Plaster (gradually stiffens wing sections over time)
-    const dryRate = 0.045 + Math.min(state.altitude / 2500, 0.04);
+    // Drying Lime Plaster (gradually stiffens wing sections; faster in advanced stages)
+    const dryRate = 0.045 + Math.min(state.altitude / 1200, 0.09);
     state.leftPlaster = Math.max(0.12, state.leftPlaster - dryRate * dt);
     state.rightPlaster = Math.max(0.12, state.rightPlaster - dryRate * 1.1 * dt);
+    state.currentDryRate = dryRate;
 
     // Connected Wing Adjustment Points (Left: Q/E, Right: Z/C)
     const baseWingSpeed = 1.6;
@@ -685,6 +686,19 @@
       ctx.fillText(`PULSE RECHARGING: ${state.stabilizeCooldown.toFixed(1)}s`, cx, cy + 75);
       ctx.restore();
     }
+
+    // Plaster Drying Countdown Timers
+    const rate = state.currentDryRate || 0.045;
+    const leftSec = Math.max(0, (state.leftPlaster - 0.12) / rate);
+    const rightSec = Math.max(0, (state.rightPlaster - 0.12) / (rate * 1.1));
+    ctx.save();
+    ctx.font = '11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = leftSec < 5 ? '#e05263' : '#f3d98b';
+    ctx.fillText(leftSec > 0 ? `L-PLASTER: ${leftSec.toFixed(1)}s` : 'L-PLASTER: SET', cx - 95, cy + 48);
+    ctx.fillStyle = rightSec < 5 ? '#e05263' : '#f3d98b';
+    ctx.fillText(rightSec > 0 ? `R-PLASTER: ${rightSec.toFixed(1)}s` : 'R-PLASTER: SET', cx + 95, cy + 48);
+    ctx.restore();
 
     ctx.save();
     ctx.translate(cx, cy);

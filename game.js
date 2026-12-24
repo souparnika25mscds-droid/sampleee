@@ -122,6 +122,8 @@
     gustTimer: 3,
     gustForce: 0,
     gustDuration: 0,
+    pathX: 0, // -1 to 1 normalized horizontal position on switchback
+    pathDir: 1,
     particles: [],
     stars: [],
     dustMotes: [],
@@ -215,6 +217,8 @@
     state.gustTimer = 3.5;
     state.gustForce = 0;
     state.gustDuration = 0;
+    state.pathX = 0;
+    state.pathDir = 1;
     state.particles = [];
     state.debris = [];
     state.time = 0;
@@ -299,9 +303,21 @@
       activeGust = state.gustForce;
     }
 
+    // Switchback path traversal across the scaffold
+    const prevDir = state.pathDir;
+    state.pathX += state.pathDir * (state.climbSpeed * 0.012) * dt;
+    if (state.pathX > 0.72) {
+      state.pathX = 0.72;
+      state.pathDir = -1;
+    } else if (state.pathX < -0.72) {
+      state.pathX = -0.72;
+      state.pathDir = 1;
+    }
+    const switchbackKick = prevDir !== state.pathDir ? state.pathDir * 0.55 : 0;
+
     // Crystal physics along the beam
     const gravityAccel = Math.sin(state.beamAngle) * 3.4;
-    state.crystalVel += (gravityAccel + activeGust) * dt;
+    state.crystalVel += (gravityAccel + activeGust + switchbackKick) * dt;
     state.crystalVel *= Math.pow(0.55, dt);
     state.crystalPos += state.crystalVel * dt;
 
@@ -529,6 +545,22 @@
       drawMosaicMedallion(cx, y - 40, 28, state.time * 0.15 + i);
     }
 
+    // Steep Switchback Scaffold Rails
+    const railSpan = Math.min(w * 0.28, 260);
+    const railOffset = (state.altitude * 1.2) % 260;
+    ctx.strokeStyle = 'rgba(243, 217, 139, 0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = -2; i < 6; i++) {
+      const y1 = i * 260 + railOffset;
+      const y2 = (i + 1) * 260 + railOffset;
+      const x1 = cx + (i % 2 === 0 ? -railSpan : railSpan);
+      const x2 = cx + ((i + 1) % 2 === 0 ? -railSpan : railSpan);
+      if (i === -2) ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    }
+    ctx.stroke();
+
     // Floating Zero-G Platforms
     for (const p of state.floatingPlatforms) {
       const py = ((p.yNorm * h + state.altitude * p.parallax * 1.4) % (h + 80)) - 40;
@@ -560,7 +592,8 @@
   }
 
   function drawScaffoldAndCrystal(w, h) {
-    const cx = w / 2;
+    const railSpan = Math.min(w * 0.28, 260);
+    const cx = w / 2 + state.pathX * railSpan;
     const cy = h * 0.64;
 
     // Gust indicator

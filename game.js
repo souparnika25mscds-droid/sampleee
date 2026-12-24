@@ -103,20 +103,46 @@
     gustDuration: 0,
     particles: [],
     stars: [],
+    dustMotes: [],
+    floatingPlatforms: [],
     debris: [],
     time: 0,
   };
 
-  // Generate background stars
+  // Generate background stars, cosmic dust, and floating platforms
   function initStars() {
     state.stars = [];
-    for (let i = 0; i < 140; i++) {
+    for (let i = 0; i < 160; i++) {
       state.stars.push({
         x: Math.random(),
         y: Math.random(),
         size: Math.random() * 2 + 0.5,
         twinkle: Math.random() * Math.PI * 2,
         speed: Math.random() * 0.4 + 0.2,
+      });
+    }
+
+    state.dustMotes = [];
+    for (let i = 0; i < 45; i++) {
+      state.dustMotes.push({
+        x: Math.random(),
+        y: Math.random(),
+        radius: Math.random() * 2.5 + 1,
+        speedX: (Math.random() - 0.5) * 0.015,
+        speedY: Math.random() * 0.2 + 0.1,
+        hue: Math.random() > 0.5 ? '110, 243, 255' : '243, 217, 139',
+        alpha: Math.random() * 0.35 + 0.15,
+      });
+    }
+
+    state.floatingPlatforms = [];
+    for (let i = 0; i < 7; i++) {
+      state.floatingPlatforms.push({
+        xNorm: i % 2 === 0 ? 0.12 + Math.random() * 0.16 : 0.72 + Math.random() * 0.16,
+        yNorm: i / 7,
+        width: 75 + Math.random() * 55,
+        phase: Math.random() * Math.PI * 2,
+        parallax: 0.45 + Math.random() * 0.35,
       });
     }
   }
@@ -313,13 +339,112 @@
   }
 
   // Rendering
+  function drawMosaicMedallion(x, y, radius, rotation) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotation);
+
+    // Outer plaster ring
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(28, 34, 64, 0.45)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner geometric mosaic tiles (8-point star)
+    const points = 8;
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? radius * 0.78 : radius * 0.36;
+      const a = (i * Math.PI) / points;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(212, 175, 55, 0.14)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(110, 243, 255, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawFlutedColumn(x, y, width, height) {
+    const colGrad = ctx.createLinearGradient(x, y, x + width, y);
+    colGrad.addColorStop(0, 'rgba(35, 42, 72, 0.55)');
+    colGrad.addColorStop(0.5, 'rgba(95, 102, 138, 0.35)');
+    colGrad.addColorStop(1, 'rgba(22, 26, 48, 0.6)');
+
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(x, y, width, height);
+
+    // Fluting lines
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.12)';
+    ctx.lineWidth = 1;
+    for (let fx = x + 6; fx < x + width - 4; fx += 7) {
+      ctx.beginPath();
+      ctx.moveTo(fx, y);
+      ctx.lineTo(fx, y + height);
+      ctx.stroke();
+    }
+
+    // Capital & Base trim
+    ctx.fillStyle = 'rgba(212, 175, 55, 0.25)';
+    ctx.fillRect(x - 4, y, width + 8, 8);
+    ctx.fillRect(x - 4, y + height - 8, width + 8, 8);
+  }
+
+  function drawFloatingPlatform(x, y, width) {
+    ctx.save();
+    // Anti-gravity glow underneath
+    const glow = ctx.createRadialGradient(x, y + 10, 2, x, y + 10, width * 0.6);
+    glow.addColorStop(0, 'rgba(110, 243, 255, 0.28)');
+    glow.addColorStop(1, 'rgba(110, 243, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y + 10, width * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Marble & gold platform body
+    ctx.fillStyle = 'rgba(42, 48, 78, 0.85)';
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x - width / 2, y - 6, width, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mosaic accent strip
+    ctx.fillStyle = 'rgba(243, 217, 139, 0.35)';
+    ctx.fillRect(x - width / 2 + 8, y - 2, width - 16, 3);
+    ctx.restore();
+  }
+
   function drawDomeBackground(w, h) {
     // Deep space gradient
-    const grad = ctx.createRadialGradient(w / 2, h * 0.25, 40, w / 2, h * 0.5, Math.max(w, h));
-    grad.addColorStop(0, '#141c3a');
-    grad.addColorStop(0.55, '#090d1f');
+    const grad = ctx.createRadialGradient(w / 2, h * 0.2, 40, w / 2, h * 0.55, Math.max(w, h));
+    grad.addColorStop(0, '#1a234a');
+    grad.addColorStop(0.45, '#0c122b');
     grad.addColorStop(1, '#04060e');
     ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Space-inspired Nebula Washes
+    const neb1 = ctx.createRadialGradient(w * 0.25, h * 0.3, 20, w * 0.25, h * 0.3, w * 0.45);
+    neb1.addColorStop(0, 'rgba(110, 243, 255, 0.08)');
+    neb1.addColorStop(1, 'rgba(110, 243, 255, 0)');
+    ctx.fillStyle = neb1;
+    ctx.fillRect(0, 0, w, h);
+
+    const neb2 = ctx.createRadialGradient(w * 0.78, h * 0.65, 20, w * 0.78, h * 0.65, w * 0.4);
+    neb2.addColorStop(0, 'rgba(224, 82, 99, 0.07)');
+    neb2.addColorStop(1, 'rgba(224, 82, 99, 0)');
+    ctx.fillStyle = neb2;
     ctx.fillRect(0, 0, w, h);
 
     // Twinkling stars
@@ -332,32 +457,72 @@
       ctx.fill();
     }
 
-    // Renaissance Dome Arches (parallax)
+    // Oculus & Starlight Rays
     const cx = w / 2;
+    const oculusY = h * 0.1;
+    const rayGrad = ctx.createLinearGradient(cx, oculusY, cx, h * 0.75);
+    rayGrad.addColorStop(0, 'rgba(110, 243, 255, 0.12)');
+    rayGrad.addColorStop(1, 'rgba(110, 243, 255, 0)');
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(cx - 65, oculusY);
+    ctx.lineTo(cx + 65, oculusY);
+    ctx.lineTo(cx + 240, h * 0.85);
+    ctx.lineTo(cx - 240, h * 0.85);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ancient Architectural Colonnades (left & right fluted columns)
+    const colSpan = Math.min(w * 0.4, 400);
+    const colOffset = (state.altitude * 0.8) % 320;
+    for (let i = -1; i < 4; i++) {
+      const cy = i * 320 + colOffset;
+      drawFlutedColumn(cx - colSpan - 26, cy, 26, 280);
+      drawFlutedColumn(cx + colSpan, cy, 26, 280);
+    }
+
+    // Renaissance Dome Arches & Plaster Mosaics (parallax)
     const archOffset = (state.altitude * 1.2) % 240;
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.16)';
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.2)';
     ctx.lineWidth = 2;
 
     for (let i = -1; i < 5; i++) {
       const y = i * 240 + archOffset;
       ctx.beginPath();
-      ctx.arc(cx, y + 180, Math.min(w * 0.42, 420), Math.PI, 0);
+      ctx.arc(cx, y + 180, Math.min(w * 0.4, 400), Math.PI, 0);
       ctx.stroke();
 
-      // Vertical scaffold ribs
-      ctx.beginPath();
-      ctx.moveTo(cx - Math.min(w * 0.38, 380), y);
-      ctx.lineTo(cx - Math.min(w * 0.38, 380), y + 240);
-      ctx.moveTo(cx + Math.min(w * 0.38, 380), y);
-      ctx.lineTo(cx + Math.min(w * 0.38, 380), y + 240);
-      ctx.stroke();
+      // Plaster mosaic medallions at arch apexes
+      drawMosaicMedallion(cx, y - 40, 28, state.time * 0.15 + i);
     }
 
-    // Oculus ring at top
-    ctx.strokeStyle = 'rgba(110, 243, 255, 0.18)';
-    ctx.lineWidth = 1.5;
+    // Floating Zero-G Platforms
+    for (const p of state.floatingPlatforms) {
+      const py = ((p.yNorm * h + state.altitude * p.parallax * 1.4) % (h + 80)) - 40;
+      const bob = Math.sin(state.time * 1.6 + p.phase) * 6;
+      drawFloatingPlatform(p.xNorm * w, py + bob, p.width);
+    }
+
+    // Cosmic Dust Motes
+    for (const m of state.dustMotes) {
+      const mx = ((m.x * w + state.time * m.speedX * w) % w + w) % w;
+      const my = ((m.y * h + state.altitude * m.speedY * 2) % h);
+      ctx.fillStyle = `rgba(${m.hue}, ${m.alpha})`;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Oculus astrolabe ring at top
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(cx, h * 0.12, 70, 0, Math.PI * 2);
+    ctx.arc(cx, oculusY, 70, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(110, 243, 255, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, oculusY, 82, 0, Math.PI * 2);
     ctx.stroke();
   }
 

@@ -104,7 +104,8 @@
   ];
 
   const CRITICAL_ANGLE = (38 * Math.PI) / 180; // 38 degrees
-  const BEAM_HALF_LEN = 120;
+  const BASE_BEAM_HALF_LEN = 120;
+  let BEAM_HALF_LEN = BASE_BEAM_HALF_LEN;
 
   let bestScore = Number(localStorage.getItem('fresco_best_score') || 0);
 
@@ -297,6 +298,9 @@
     }
 
     const isTutorial = state.altitude < 120;
+    BEAM_HALF_LEN = state.altitude > 350
+      ? Math.max(85, BASE_BEAM_HALF_LEN - (state.altitude - 350) * 0.025)
+      : BASE_BEAM_HALF_LEN;
 
     // Drying Lime Plaster (paused during calm Tutorial stage)
     const dryRate = isTutorial ? 0 : 0.045 + Math.min(state.altitude / 1200, 0.09);

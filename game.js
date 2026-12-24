@@ -96,10 +96,11 @@
 
   // Game state
   const SECTORS = [
-    { minAlt: 0, name: 'I · Celestial Vault' },
-    { minAlt: 250, name: 'II · Astrolabe Gallery' },
-    { minAlt: 600, name: 'III · Frescoed Oculus' },
-    { minAlt: 1100, name: 'IV · Astral Zenith' },
+    { minAlt: 0, name: '0 · Tutorial Atrium' },
+    { minAlt: 120, name: 'I · Celestial Vault' },
+    { minAlt: 350, name: 'II · Astrolabe Gallery' },
+    { minAlt: 700, name: 'III · Frescoed Oculus' },
+    { minAlt: 1200, name: 'IV · Astral Zenith' },
   ];
 
   const CRITICAL_ANGLE = (38 * Math.PI) / 180; // 38 degrees
@@ -295,8 +296,10 @@
       state.beamVel += (targetAngle - state.beamAngle) * 6.5 * dt;
     }
 
-    // Drying Lime Plaster (gradually stiffens wing sections; faster in advanced stages)
-    const dryRate = 0.045 + Math.min(state.altitude / 1200, 0.09);
+    const isTutorial = state.altitude < 120;
+
+    // Drying Lime Plaster (paused during calm Tutorial stage)
+    const dryRate = isTutorial ? 0 : 0.045 + Math.min(state.altitude / 1200, 0.09);
     state.leftPlaster = Math.max(0.12, state.leftPlaster - dryRate * dt);
     state.rightPlaster = Math.max(0.12, state.rightPlaster - dryRate * 1.1 * dt);
     state.currentDryRate = dryRate;
@@ -358,13 +361,15 @@
     // Clamp beam angle slightly beyond critical so it can tip
     state.beamAngle = Math.max(-0.9, Math.min(0.9, state.beamAngle));
 
-    // Solar wind gusts
-    state.gustTimer -= dt;
-    if (state.gustTimer <= 0) {
-      const difficulty = 1 + Math.min(state.altitude / 800, 1.5);
-      state.gustForce = (Math.random() > 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.35) * difficulty;
-      state.gustDuration = 1.6 + Math.random() * 1.2;
-      state.gustTimer = Math.max(2.2, 5.5 - state.altitude / 400);
+    // Solar wind gusts (paused during calm Tutorial stage)
+    if (!isTutorial) {
+      state.gustTimer -= dt;
+      if (state.gustTimer <= 0) {
+        const difficulty = 1 + Math.min(state.altitude / 800, 1.5);
+        state.gustForce = (Math.random() > 0.5 ? 1 : -1) * (0.35 + Math.random() * 0.35) * difficulty;
+        state.gustDuration = 1.6 + Math.random() * 1.2;
+        state.gustTimer = Math.max(2.2, 5.5 - state.altitude / 400);
+      }
     }
 
     let activeGust = 0;
@@ -431,8 +436,8 @@
       return;
     }
 
-    // Spawn falling scaffold obstacles (marble fragments / astrolabe gears)
-    if (Math.random() < (0.35 + Math.min(state.altitude / 1500, 0.5)) * dt) {
+    // Spawn falling scaffold obstacles (paused during calm Tutorial stage)
+    if (!isTutorial && Math.random() < (0.35 + Math.min(state.altitude / 1500, 0.5)) * dt) {
       state.debris.push({
         x: canvas.width * (0.2 + Math.random() * 0.6),
         y: -25,
@@ -733,6 +738,22 @@
     const railSpan = Math.min(w * 0.28, 260);
     const cx = w / 2 + state.pathX * railSpan;
     const cy = h * 0.64;
+
+    // Tutorial Guidance Prompts (0m - 120m)
+    if (state.altitude < 120) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(110, 243, 255, 0.9)';
+      ctx.font = '14px Georgia, serif';
+      ctx.textAlign = 'center';
+      let tip = 'TUTORIAL: Tilt the beam with A / D, ← / →, or Mouse';
+      if (state.altitude >= 40 && state.altitude < 80) {
+        tip = 'TUTORIAL: Hold W / ↑ / Left-Click to climb · Keep the crystal centered';
+      } else if (state.altitude >= 80) {
+        tip = 'TUTORIAL: Press SPACE or Right-Click for a Stabilize Pulse';
+      }
+      ctx.fillText(tip, w / 2, cy - 140);
+      ctx.restore();
+    }
 
     // Gust indicator
     if (state.gustDuration > 0) {

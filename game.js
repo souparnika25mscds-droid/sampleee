@@ -60,8 +60,14 @@
     });
   }
 
-  // Input state
+  // Input state (Keyboard + Mouse)
   const keys = {};
+  const mouse = {
+    active: false,
+    x: canvas.width / 2,
+    down: false,
+  };
+
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'Space' && state.running) {
@@ -72,6 +78,21 @@
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
   });
+
+  canvas.addEventListener('mousemove', (e) => {
+    mouse.active = true;
+    mouse.x = e.clientX;
+  });
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0) mouse.down = true;
+    if (e.button === 2 && state.running) {
+      triggerStabilize();
+    }
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) mouse.down = false;
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // Game state
   const SECTORS = [
@@ -235,14 +256,26 @@
       state.stabilizeCooldown = Math.max(0, state.stabilizeCooldown - dt);
     }
 
-    // Player controls
+    // Player controls (Keyboard + Mouse)
     const tiltLeft = keys['ArrowLeft'] || keys['KeyA'];
     const tiltRight = keys['ArrowRight'] || keys['KeyD'];
-    const thrust = keys['ArrowUp'] || keys['KeyW'];
+    const thrust = keys['ArrowUp'] || keys['KeyW'] || mouse.down;
 
     const torque = 2.6;
-    if (tiltLeft) state.beamVel -= torque * dt;
-    if (tiltRight) state.beamVel += torque * dt;
+    if (tiltLeft) {
+      state.beamVel -= torque * dt;
+      mouse.active = false;
+    }
+    if (tiltRight) {
+      state.beamVel += torque * dt;
+      mouse.active = false;
+    }
+
+    if (mouse.active && !tiltLeft && !tiltRight) {
+      const normX = (mouse.x - canvas.width / 2) / (canvas.width * 0.35);
+      const targetAngle = Math.max(-0.75, Math.min(0.75, normX * 0.65));
+      state.beamVel += (targetAngle - state.beamAngle) * 6.5 * dt;
+    }
 
     // Damping on beam
     state.beamVel *= Math.pow(0.25, dt);

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresco Inclinometer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-panel left">
+        <div class="hud-label">ALTITUDE</div>
+        <div id="hud-altitude" class="hud-value">0 m</div>
+        <div class="hud-label">SECTOR</div>
+        <div id="hud-sector" class="hud-value">I · Celestial Vault</div>
+      </div>
+
+      <div class="hud-panel center">
+        <div class="hud-title">FRESCO INCLINOMETER</div>
+        <div class="tilt-meter-wrap">
+          <div class="tilt-zone danger-left"></div>
+          <div class="tilt-zone safe"></div>
+          <div class="tilt-zone danger-right"></div>
+          <div id="tilt-needle"></div>
+        </div>
+        <div id="hud-tilt" class="hud-sub">0.0°</div>
+      </div>
+
+      <div class="hud-panel right">
+        <div class="hud-label">STABILITY</div>
+        <div class="integrity-bar-wrap">
+          <div id="integrity-bar"></div>
+        </div>
+        <div class="hud-label">SCORE</div>
+        <div id="hud-score" class="hud-value">0</div>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay active">
+      <div class="modal">
+        <div class="crest">✦</div>
+        <h1>FRESCO INCLINOMETER</h1>
+        <p class="subtitle">Renaissance Dome Scaffold · Orbital Astrolabe</p>
+        <p class="desc">
+          Balance the fragile <strong>Celestial Crystal</strong> atop your gilded scaffold beam
+          as you ascend through the zero-gravity frescoed dome.
+        </p>
+        <div class="controls-grid">
+          <div><kbd>A</kbd> / <kbd>←</kbd> Tilt Left</div>
+          <div><kbd>D</kbd> / <kbd>→</kbd> Tilt Right</div>
+          <div><kbd>W</kbd> / <kbd>↑</kbd> Thruster Boost</div>
+          <div><kbd>Space</kbd> Stabilize Pulse</div>
+        </div>
+        <button id="start-btn" class="btn-primary">IGNITE SCAFFOLD</button>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-overlay" class="overlay">
+      <div class="modal">
+        <div class="crest danger">✧</div>
+        <h1 id="gameover-title">CRYSTAL SHATTERED</h1>
+        <p id="gameover-reason" class="subtitle">The payload tipped beyond the critical angle.</p>
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="final-score" class="stat-num">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">MAX ALTITUDE</span>
+            <span id="final-alt" class="stat-num">0 m</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST SCORE</span>
+            <span id="best-score" class="stat-num">0</span>
+          </div>
+        </div>
+        <button id="restart-btn" class="btn-primary">REBUILD SCAFFOLD</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

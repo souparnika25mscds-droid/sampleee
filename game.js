@@ -444,7 +444,21 @@
     hudAltitude.textContent = `${Math.floor(state.altitude)} m`;
     hudScore.textContent = Math.floor(state.score);
     const deg = ((state.crystalAngle * 180) / Math.PI).toFixed(1);
-    hudTilt.textContent = `${deg}°`;
+    const centerPanel = hudTilt.parentElement;
+
+    if (totalTilt > CRITICAL_ANGLE * 0.7 || Math.abs(state.crystalPos) > 0.75) {
+      hudTilt.textContent = `${deg}° · UNSTABLE!`;
+      hudTilt.style.color = '#e05263';
+      centerPanel.classList.add('danger-pulse');
+    } else if (totalTilt > CRITICAL_ANGLE * 0.45 || Math.abs(state.crystalPos) > 0.45) {
+      hudTilt.textContent = `${deg}° · CAUTION`;
+      hudTilt.style.color = '#f3d98b';
+      centerPanel.classList.remove('danger-pulse');
+    } else {
+      hudTilt.textContent = `${deg}° · STABLE`;
+      hudTilt.style.color = '#6ef3ff';
+      centerPanel.classList.remove('danger-pulse');
+    }
 
     const needlePct = 50 + (state.crystalAngle / CRITICAL_ANGLE) * 45;
     tiltNeedle.style.left = `${Math.max(5, Math.min(95, needlePct))}%`;

@@ -104,6 +104,11 @@ body {
   font-family: monospace;
 }
 
+.hud-panel.center.danger-pulse {
+  border-color: var(--crimson);
+  box-shadow: 0 0 22px rgba(224, 82, 99, 0.65);
+}
+
 /* Tilt Meter */
 .tilt-meter-wrap {
   position: relative;
